@@ -40,7 +40,7 @@ const leadWithGallery: GeneratedSiteLeadFacts = {
 };
 
 function readFixture(name: string) {
-  return readFileSync(join(fixturesDir, name), "utf8");
+  return readFileSync(join(fixturesDir, name), "utf8").replace(/\r\n/g, "\n");
 }
 
 function expectSingleError(html: string, lead: GeneratedSiteLeadFacts, fragment: string) {

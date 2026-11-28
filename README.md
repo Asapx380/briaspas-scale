@@ -39,7 +39,7 @@ Desenvolvimento com Turbopack (`npm run dev`). Build de produção com Webpack (
 ## Rodar local
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -69,6 +69,8 @@ npm run build
 ```
 
 Tudo junto: **`npm run check`** (lint, typecheck, testes unitários e `security:secrets`).
+
+Os testes de latência usam relógio simulado para validar a concorrência sem depender da velocidade da máquina. Fixtures HTML normalizam quebras de linha, e o teste de geração chama o Node diretamente para funcionar em Windows e Linux. Os testes de integração PostgreSQL são opcionais e exigem configuração explícita de ambiente local/staging.
 
 ## Notas de segurança (já no código)
 

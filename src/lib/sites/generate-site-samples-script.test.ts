@@ -20,9 +20,9 @@ describe("scripts/generate-site-samples.ts", () => {
 
     try {
       execFileSync(
-        "npx",
+        process.execPath,
         [
-          "tsx",
+          join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs"),
           "scripts/generate-site-samples.ts",
           "--out",
           outputRoot,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,16 @@ import { uploadSiteFilesParallel } from "../storage/upload-site-files";
 
 const RTT_MS = 15;
 const LEAD_COUNT = 200;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+});
+afterEach(() => vi.useRealTimers());
+
+async function complete<T>(operation: Promise<T>) {
+  await vi.runAllTimersAsync();
+  return operation;
+}
 
 function writeMetrics(name: string, metrics: unknown) {
   const outDir = join(dirname(fileURLToPath(import.meta.url)), "../../../.tmp");
@@ -40,7 +50,7 @@ describe("N+1 CRM board", () => {
       { rttMs: RTT_MS },
     );
     const legacyStarted = performance.now();
-    const legacy = await loadCrmBoardDataLegacy(legacyClient);
+    const legacy = await complete(loadCrmBoardDataLegacy(legacyClient));
     const legacyWall = performance.now() - legacyStarted;
     const legacyStats = legacyClient.getStats();
 
@@ -49,7 +59,7 @@ describe("N+1 CRM board", () => {
       { rttMs: RTT_MS },
     );
     const fixedStarted = performance.now();
-    const fixed = await loadCrmBoardData(fixedClient);
+    const fixed = await complete(loadCrmBoardData(fixedClient));
     const fixedWall = performance.now() - fixedStarted;
     const fixedStats = fixedClient.getStats();
 
@@ -96,7 +106,7 @@ describe("N+1 CRM detail", () => {
       { rttMs: RTT_MS },
     );
     const legacyStarted = performance.now();
-    const legacy = await loadCrmLeadDetailLegacy(legacyClient, "42");
+    const legacy = await complete(loadCrmLeadDetailLegacy(legacyClient, "42"));
     const legacyWall = performance.now() - legacyStarted;
 
     const fixedClient = createInstrumentedClient(
@@ -104,7 +114,7 @@ describe("N+1 CRM detail", () => {
       { rttMs: RTT_MS },
     );
     const fixedStarted = performance.now();
-    const fixed = await loadCrmLeadDetail(fixedClient, "42");
+    const fixed = await complete(loadCrmLeadDetail(fixedClient, "42"));
     const fixedWall = performance.now() - fixedStarted;
 
     expect(legacy.notFound).toBe(false);
@@ -140,12 +150,12 @@ describe("N+1 storage upload", () => {
     );
     const seqStarted = performance.now();
     for (const file of files) {
-      await sequentialClient.storage
+      await complete(sequentialClient.storage
         .from("lead-sites")
         .upload(`leads/1/site/${file.path}`, file.content, {
           contentType: file.contentType,
           upsert: false,
-        });
+        }));
     }
     const seqWall = performance.now() - seqStarted;
     const seqStats = sequentialClient.getStats();
@@ -155,12 +165,12 @@ describe("N+1 storage upload", () => {
       { rttMs: RTT_MS },
     );
     const parStarted = performance.now();
-    const result = await uploadSiteFilesParallel(
+    const result = await complete(uploadSiteFilesParallel(
       parallelClient.storage.from("lead-sites"),
       "leads/1/site",
       files,
       { concurrency: 6 },
-    );
+    ));
     const parWall = performance.now() - parStarted;
     const parStats = parallelClient.getStats();
 
